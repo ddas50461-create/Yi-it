@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shooter Pro</title>
+<style>
+body{margin:0;overflow:hidden;background:#0f172a;color:white;font-family:Arial;}
+canvas{display:none;}
+.menu{
+position:absolute;
+top:50%;left:50%;
+transform:translate(-50%,-50%);
+text-align:center;
+}
+input,button,select{
+padding:10px;margin:5px;font-size:16px;
+}
+#hud{
+position:absolute;
+top:10px;left:10px;
+display:none;
+}
+.fireBtn{
+position:absolute;
+bottom:40px;right:40px;
+width:80px;height:80px;
+background:red;border-radius:50%;
+display:flex;align-items:center;justify-content:center;
+font-size:22px;
+color:white;
+}
+</style>
+</head>
+<body>
+
+<div id="menu" class="menu">
+<h1>SHOOTER PRO</h1>
+<input id="nameInput" placeholder="İsmini yaz">
+<br>
+<select id="characterSelect">
+<option value="cyan">Cyan</option>
+<option value="lime">Lime</option>
+<option value="orange">Orange</option>
+<option value="purple">Purple</option>
+</select>
+<br>
+<button id="startBtn">Başla</button>
+</div>
+
+<div id="hud">
+👤 <span id="hudName"></span><br>
+⭐ Skor: <span id="score">0</span><br>
+🏆 Level: <span id="level">1</span><br>
+XP: <span id="xp">0</span>/100
+</div>
+
+<div class="fireBtn" id="fireBtn">🔥</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+window.onload = function(){
+
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let player, bullets=[], enemies=[];
+let score=0, xp=0, level=1;
+let running=false;
+let color="cyan";
+
+document.getElementById("startBtn").onclick=function(){
+const name=document.getElementById("nameInput").value.trim();
+if(!name){alert("İsim gir!");return;}
+
+color=document.getElementById("characterSelect").value;
+
+document.getElementById("hudName").innerText=name;
+document.getElementById("menu").style.display="none";
+canvas.style.display="block";
+document.getElementById("hud").style.display="block";
+
+init();
+};
+
+function init(){
+player={x:canvas.width/2,y:canvas.height-80,size:20};
+score=0;xp=0;level=1;
+bullets=[];enemies=[];
+running=true;
+spawn();
+loop();
+}
+
+function spawn(){
+setInterval(()=>{
+if(!running) return;
+enemies.push({
+x:Math.random()*canvas.width,
+y:-30,
+size:20,
+speed:1+level*0.3
+});
+},1000);
+}
+
+document.addEventListener("mousemove",e=>{
+if(!running) return;
+player.x=e.clientX;
+});
+
+document.addEventListener("touchmove",e=>{
+if(!running) return;
+player.x=e.touches[0].clientX;
+},{passive:true});
+
+document.getElementById("fireBtn").onclick=shoot;
+document.getElementById("fireBtn").ontouchstart=shoot;
+
+function shoot(){
+if(!running) return;
+bullets.push({x:player.x,y:player.y,dy:-6});
+}
+
+function loop(){
+if(!running) return;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// player
+ctx.fillStyle=color;
+ctx.beginPath();
+ctx.arc(player.x,player.y,player.size,0,Math.PI*2);
+ctx.fill();
+
+// bullets
+for(let i=bullets.length-1;i>=0;i--){
+bullets[i].y+=bullets[i].dy;
+ctx.fillStyle="yellow";
+ctx.beginPath();
+ctx.arc(bullets[i].x,bullets[i].y,5,0,Math.PI*2);
+ctx.fill();
+if(bullets[i].y<0) bullets.splice(i,1);
+}
+
+// enemies
+for(let i=enemies.length-1;i>=0;i--){
+enemies[i].y+=enemies[i].speed;
+
+ctx.fillStyle="red";
+ctx.beginPath();
+ctx.arc(enemies[i].x,enemies[i].y,20,0,Math.PI*2);
+ctx.fill();
+
+if(Math.hypot(player.x-enemies[i].x,player.y-enemies[i].y)<40){
+running=false;
+alert("Game Over! Skor: "+score);
+location.reload();
+}
+
+for(let j=bullets.length-1;j>=0;j--){
+if(Math.hypot(bullets[j].x-enemies[i].x,bullets[j].y-enemies[i].y)<20){
+enemies.splice(i,1);
+bullets.splice(j,1);
+score+=10;
+xp+=20;
+if(xp>=100){level++;xp=0;}
+break;
+}
+}
+}
+
+document.getElementById("score").innerText=score;
+document.getElementById("xp").innerText=xp;
+document.getElementById("level").innerText=level;
+
+requestAnimationFrame(loop);
+}
+
+};
+</script>
+
+</body>
+</html>
